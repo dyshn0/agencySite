@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Личный кабинет | DomCore</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=4.6">
+  <link rel="stylesheet" href="{{ url_for('static', filename='nav_styles.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="brand" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="DomCore Logo"></a>
+      <nav class="nav">
+        <a href="{{ url_for('index') }}">Главная</a>
+        <a href="{{ url_for('index') }}#catalog">Каталог</a>
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="nav-auth-link nav-auth-link-accent">Панель управления</a>
+        {% else %}
+        <a href="{{ url_for('account') }}" class="nav-auth-link nav-auth-link-accent">Кабинет</a>
+        {% endif %}
+        <form class="nav-logout-form" method="post" action="{{ url_for('logout') }}">
+          <button type="submit" class="nav-auth-button">Выйти</button>
+        </form>
+      </nav>
+    </div>
+  </header>
+
+  <main class="account-page">
+    <div class="container page-messages">
+      {% include '_flash_messages.html' %}
+    </div>
+
+    <section class="account-hero">
+      <div class="container account-hero-grid">
+        <div>
+          <p class="eyebrow">Личный кабинет</p>
+          <h1>Добро пожаловать в DomCore</h1>
+          <p>Здесь будут храниться избранные объекты, заявки и персональные подборки.</p>
+        </div>
+        <div class="account-profile-card">
+          <span>Профиль</span>
+          <strong>{{ current_user_name }}</strong>
+          <p>{% if is_premium %}Премиум-доступ активен до {{ current_user.premium_until.strftime('%d.%m.%Y') }}{% else %}Авторизованный пользователь{% endif %}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="container account-shell">
+      <div class="account-tabs" aria-label="Разделы кабинета">
+        <a class="account-tab {% if active_tab == 'favorites' %}active{% endif %}" href="{{ url_for('account', tab='favorites') }}">Избранное <span>{{ favorite_count }}</span></a>
+        <a class="account-tab {% if active_tab == 'applications' %}active{% endif %}" href="{{ url_for('account', tab='applications') }}">Заявки <span>{{ application_count }}</span></a>
+        <a class="account-tab {% if active_tab == 'premium' %}active{% endif %}" href="{{ url_for('account', tab='premium') }}">Премиум</a>
+        <a class="account-tab {% if active_tab == 'settings' %}active{% endif %}" href="{{ url_for('account', tab='settings') }}">Настройки</a>
+      </div>
+
+      {% if active_tab == 'favorites' %}
+      <div class="account-panel" id="favorites">
+        <div class="account-panel-head">
+          <div>
+            <p class="eyebrow">Сохраненные объекты</p>
+            <h2>Избранное</h2>
+          </div>
+          <a class="account-link" href="{{ url_for('index') }}#catalog">Вернуться в каталог</a>
+        </div>
+
+        {% if favorites %}
+        <div class="cards account-favorites-grid">
+          {% for favorite in favorites %}
+          {% set property = favorite.property %}
+          <article class="property-card">
+            <a class="card-overlay-link" href="{{ url_for('property_detail', property_id=property.id) }}" aria-label="Открыть объект {{ property.title }}"></a>
+            <div class="property-image {{ property.image_class }}">
+              {% if property_cover(property) %}
+              <img src="{{ url_for('static', filename=property_cover(property)) }}" alt="{{ property.title }}">
+              {% endif %}
+            </div>
+            <div class="property-body">
+              <div class="property-topline">
+                <span class="property-type">{{ property.category.name }}</span>
+                <span class="property-badge">{{ property.deal_type }}</span>
+              </div>
+              <h3>{{ property.title }}</h3>
+              <p>{{ property.location }}</p>
+              <div class="property-meta">
+                <span>{{ property.area }} м2</span>
+                <span>{{ property.rooms or '-' }} комн.</span>
+              </div>
+              <div class="property-footer">
+                <p class="property-price">{{ '{:,.0f}'.format(property.price).replace(',', ' ') }} руб.</p>
+                <form class="favorite-form" method="post" action="{{ url_for('toggle_favorite', property_id=property.id) }}">
+                  <button type="submit" class="favorite-button active">В избранном</button>
+                </form>
+              </div>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="account-empty-state">
+          <h3>Пока нет избранных объектов</h3>
+          <p>Откройте каталог и сохраните понравившиеся варианты, чтобы быстро вернуться к ним позже.</p>
+          <a class="account-empty-action" href="{{ url_for('index') }}#catalog">Перейти в каталог</a>
+        </div>
+        {% endif %}
+      </div>
+      {% elif active_tab == 'applications' %}
+      <div class="account-panel" id="applications">
+        <div class="account-panel-head">
+          <div>
+            <p class="eyebrow">История обращений</p>
+            <h2>Заявки</h2>
+          </div>
+          <a class="account-link" href="{{ url_for('index') }}#catalog">Выбрать объект</a>
+        </div>
+
+        {% if applications or selection_requests or viewing_appointments %}
+        <div class="applications-list">
+          {% for appointment in viewing_appointments %}
+          <article class="application-card">
+            <div>
+              <span class="application-type">Бронирование просмотра</span>
+              <h3>{{ appointment.property.title }}</h3>
+              <p>{{ appointment.property.location }}</p>
+              <p>Время просмотра: {{ appointment.appointment_at.strftime('%d.%m.%Y %H:%M') }}</p>
+              {% if appointment.admin_comment %}
+              <p class="application-admin-comment">Комментарий менеджера: {{ appointment.admin_comment }}</p>
+              {% endif %}
+            </div>
+            <div class="application-side">
+              {% if appointment.status != 'Новая' %}
+              <span class="application-status">{{ appointment.status }}</span>
+              {% endif %}
+              <a class="application-open-link" href="{{ url_for('property_detail', property_id=appointment.property.id) }}">Открыть объект</a>
+              {% if appointment.status not in ['Отменена', 'Закрыта'] %}
+              <form class="cancel-application-form" method="post" action="{{ url_for('cancel_viewing_appointment', appointment_id=appointment.id) }}">
+                <button type="submit">Отменить бронь</button>
+              </form>
+              {% endif %}
+            </div>
+          </article>
+          {% endfor %}
+          {% for request_item in selection_requests %}
+          <article class="application-card">
+            <div>
+              <span class="application-type">Заявка на подбор</span>
+              <h3>Бесплатный подбор недвижимости</h3>
+              <p>{{ request_item.name }} · {{ request_item.phone }}</p>
+              {% if request_item.admin_comment %}
+              <p class="application-admin-comment">Комментарий менеджера: {{ request_item.admin_comment }}</p>
+              {% endif %}
+            </div>
+            <div class="application-side">
+              {% if request_item.status != 'Новая' %}
+              <span class="application-status">{{ request_item.status }}</span>
+              {% endif %}
+              <a class="application-open-link" href="{{ url_for('index') }}#catalog">Перейти в каталог</a>
+              {% if request_item.status not in ['Отменена', 'Закрыта'] %}
+              <form class="cancel-application-form" method="post" action="{{ url_for('cancel_selection_request', request_id=request_item.id) }}">
+                <button type="submit">Отменить заявку</button>
+              </form>
+              {% endif %}
+            </div>
+          </article>
+          {% endfor %}
+          {% for application in applications %}
+          <article class="application-card">
+            <div>
+              <span class="application-type">{{ application.message }}</span>
+              <h3>{{ application.property.title }}</h3>
+              <p>{{ application.property.location }}</p>
+              {% if application.offer_price %}
+              <p class="application-offer">Предложенная цена: {{ application.offer_price }}</p>
+              {% endif %}
+              {% if application.admin_comment %}
+              <p class="application-admin-comment">Комментарий менеджера: {{ application.admin_comment }}</p>
+              {% endif %}
+            </div>
+            <div class="application-side">
+              {% if application.status != 'Новая' %}
+              <span class="application-status">{{ application.status }}</span>
+              {% endif %}
+              <a class="application-open-link" href="{{ url_for('property_detail', property_id=application.property.id) }}">Открыть объект</a>
+              {% if application.status not in ['Отменена', 'Закрыта'] %}
+              <form class="cancel-application-form" method="post" action="{{ url_for('cancel_application', application_id=application.id) }}">
+                <button type="submit">Отменить заявку</button>
+              </form>
+              {% endif %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="account-empty-state">
+          <h3>Пока нет заявок</h3>
+          <p>Создайте заявку из карточки объекта: запросите телефон, напишите менеджеру или предложите свою цену.</p>
+          <a class="account-empty-action" href="{{ url_for('index') }}#catalog">Перейти в каталог</a>
+        </div>
+        {% endif %}
+      </div>
+      {% elif active_tab == 'premium' %}
+      <div class="account-panel" id="premium">
+        <div class="account-panel-head">
+          <div>
+            <p class="eyebrow">Платные услуги</p>
+            <h2>DomCore Priority</h2>
+          </div>
+          {% if is_premium %}
+          <span class="premium-status active">Активен до {{ current_user.premium_until.strftime('%d.%m.%Y') }}</span>
+          {% endif %}
+        </div>
+
+        <div class="premium-grid">
+          <div class="premium-offer-card">
+            <span>Премиум-доступ на {{ premium_days }} дней</span>
+            <strong>{{ '{:,.0f}'.format(premium_price).replace(',', ' ') }} ₽</strong>
+            <p>Платная услуга для клиентов, которым нужен более быстрый подбор и приоритетная обработка обращений.</p>
+            <ul>
+              <li>ранний доступ к закрытым объектам до появления в обычном каталоге</li>
+              <li>приоритетная пометка заявок для менеджера</li>
+              <li>бронирование времени просмотра объекта</li>
+            </ul>
+            <form method="post" action="{{ url_for('pay_premium') }}">
+              <button type="submit">{% if is_premium %}Продлить доступ{% else %}Оплатить доступ{% endif %}</button>
+            </form>
+          </div>
+
+          <div class="premium-history-card">
+            <h3>История оплат</h3>
+            {% if payment_orders %}
+            <div class="payment-list">
+              {% for order in payment_orders %}
+              <article>
+                <strong>{{ order.service_name }}</strong>
+                <span>{{ '{:,.0f}'.format(order.amount).replace(',', ' ') }} ₽ · {{ order.status }}</span>
+                <p>{{ order.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+              </article>
+              {% endfor %}
+            </div>
+            {% else %}
+            <p>Оплат пока нет. После покупки здесь появится запись о платной услуге.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="account-panel" id="settings">
+        <div class="account-panel-head">
+          <div>
+            <p class="eyebrow">Данные профиля</p>
+            <h2>Настройки</h2>
+          </div>
+        </div>
+
+        <form class="account-settings-form" method="post" action="{{ url_for('update_account_settings') }}">
+          <label>
+            <span>Имя для отображения</span>
+            <input type="text" name="display_name" value="{{ current_user.display_name or '' }}" placeholder="Например, Виктор" maxlength="32" autocomplete="name">
+            <small class="field-hint">До 32 символов</small>
+          </label>
+          <label>
+            <span>Email</span>
+            <input type="email" value="{{ current_user.email or current_user.identifier or '' }}" disabled>
+          </label>
+          <label>
+            <span>Телефон</span>
+            <input type="text" name="phone" value="{{ current_user.phone or '' }}" placeholder="+7 (900) 000-00-00" inputmode="tel" autocomplete="tel" data-russian-phone data-phone-optional="true">
+          </label>
+          <button type="submit">Сохранить настройки</button>
+        </form>
+
+        <div class="account-security-card">
+          <div>
+            <h3>Пароль аккаунта</h3>
+            <p>Отправим код на привязанную почту, чтобы вы спокойно задали новый пароль.</p>
+          </div>
+          <button type="button" onclick="openAccountPasswordChange()">Сменить пароль</button>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+  </main>
+  {% include '_auth_modal.html' %}
+  <script src="{{ url_for('static', filename='script.js') }}?v=4.11"></script>
+</body>
+</html>

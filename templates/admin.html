@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Администрирование | DomCore</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=4.5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='nav_styles.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="brand" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="DomCore Logo"></a>
+      <nav class="nav">
+        <a href="{{ url_for('index') }}">Главная</a>
+        <a href="{{ url_for('index') }}#catalog">Каталог</a>
+        <a href="{{ url_for('admin_dashboard') }}" class="nav-auth-link nav-auth-link-accent">Панель управления</a>
+        <form class="nav-logout-form" method="post" action="{{ url_for('logout') }}">
+          <button type="submit" class="nav-auth-button">Выйти</button>
+        </form>
+      </nav>
+    </div>
+  </header>
+
+  <main class="admin-page">
+    <div class="container page-messages">
+      {% include '_flash_messages.html' %}
+    </div>
+
+    <section class="container admin-hero">
+      <p class="eyebrow">Панель управления DomCore</p>
+      <h1>Административная панель</h1>
+    </section>
+
+    <section class="container admin-stats-grid" aria-label="Сводка">
+      <article class="admin-stat-card">
+        <span>Всего объектов</span>
+        <strong>{{ stats.properties }}</strong>
+        <p>{{ stats.published }} опубликовано, {{ stats.drafts }} черновиков</p>
+      </article>
+      <article class="admin-stat-card">
+        <span>Заявки</span>
+        <strong>{{ stats.applications }}</strong>
+        <p>{{ stats.new_applications }} новых обращений требуют внимания</p>
+      </article>
+      <article class="admin-stat-card">
+        <span>Пользователи</span>
+        <strong>{{ stats.users }}</strong>
+        <p>Зарегистрированные учетные записи</p>
+      </article>
+    </section>
+
+    <section class="container admin-grid">
+      <div class="admin-panel" id="admin-catalog">
+        <div class="admin-panel-head">
+          <div>
+            <p class="eyebrow">{% if edit_property %}Редактирование{% else %}Новый объект{% endif %}</p>
+            <h2>{% if edit_property %}{{ edit_property.title }}{% else %}Добавить объект{% endif %}</h2>
+          </div>
+          {% if edit_property %}
+          <a class="account-link" href="{{ url_for('admin_dashboard') }}">Очистить форму</a>
+          {% endif %}
+        </div>
+
+        <form class="admin-form" method="post" enctype="multipart/form-data" action="{% if edit_property %}{{ url_for('admin_edit_property', property_id=edit_property.id) }}{% else %}{{ url_for('admin_create_property') }}{% endif %}">
+          <label>
+            <span>Название</span>
+            <input type="text" name="title" value="{{ edit_property.title if edit_property else '' }}" required>
+          </label>
+          <div class="admin-form-row">
+            <label>
+              <span>Тип сделки</span>
+              <select name="deal_type">
+                {% for deal_type in ['Продажа', 'Аренда'] %}
+                <option value="{{ deal_type }}" {% if edit_property and edit_property.deal_type == deal_type %}selected{% endif %}>{{ deal_type }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label>
+              <span>Категория</span>
+              <select name="category_id" required>
+                {% for category in categories %}
+                <option value="{{ category.id }}" {% if edit_property and edit_property.category_id == category.id %}selected{% endif %}>{{ category.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+          <div class="admin-form-row">
+            <label>
+              <span>Цена</span>
+              <input type="text" name="price" value="{{ edit_property.price if edit_property else '' }}" required>
+            </label>
+            <label>
+              <span>Площадь</span>
+              <input type="text" name="area" value="{{ edit_property.area if edit_property else '' }}" required>
+            </label>
+            <label>
+              <span>Комнат</span>
+              <input type="text" name="rooms" value="{{ edit_property.rooms if edit_property and edit_property.rooms else '' }}">
+            </label>
+          </div>
+          <div class="admin-form-row">
+            <label>
+              <span>Этаж</span>
+              <input type="text" name="floor" value="{{ edit_property.floor if edit_property and edit_property.floor else '' }}">
+            </label>
+            <label>
+              <span>Этажей в доме</span>
+              <input type="text" name="total_floors" value="{{ edit_property.total_floors if edit_property and edit_property.total_floors else '' }}">
+            </label>
+            <label>
+              <span>Год постройки</span>
+              <input type="text" name="building_year" value="{{ edit_property.building_year if edit_property and edit_property.building_year else '' }}">
+            </label>
+          </div>
+          <div class="admin-form-row">
+            <label>
+              <span>Тип дома</span>
+              <input type="text" name="building_type" value="{{ edit_property.building_type if edit_property and edit_property.building_type else '' }}" placeholder="Монолитный, кирпичный">
+            </label>
+            <label>
+              <span>Ремонт</span>
+              <input type="text" name="renovation" value="{{ edit_property.renovation if edit_property and edit_property.renovation else '' }}" placeholder="Современный ремонт">
+            </label>
+            <label>
+              <span>Балкон / терраса</span>
+              <input type="text" name="balcony" value="{{ edit_property.balcony if edit_property and edit_property.balcony else '' }}" placeholder="Лоджия, балкон, терраса">
+            </label>
+          </div>
+          <label>
+            <span>Локация</span>
+            <input type="text" name="location" value="{{ edit_property.location if edit_property else '' }}" required>
+          </label>
+          <label>
+            <span>Описание</span>
+            <textarea name="description" rows="5" required>{{ edit_property.description if edit_property else '' }}</textarea>
+          </label>
+          <div class="admin-form-row">
+            <input type="hidden" name="image_class" value="{{ edit_property.image_class if edit_property else 'image-one' }}">
+            <label class="admin-file-field">
+              <span>Фотографии объекта</span>
+              <input type="file" name="images" accept="image/png,image/jpeg,image/webp" multiple>
+              <small class="field-hint">Можно выбрать несколько файлов. Порядок выбора станет порядком показа.</small>
+            </label>
+            <label class="admin-checkbox">
+              <input type="checkbox" name="is_published" {% if not edit_property or edit_property.is_published %}checked{% endif %}>
+              <span>Опубликовано</span>
+            </label>
+            <label class="admin-checkbox">
+              <input type="checkbox" name="premium_only" {% if edit_property and edit_property.premium_only %}checked{% endif %}>
+              <span>Ранний доступ для премиум-клиентов</span>
+            </label>
+          </div>
+          <p class="admin-form-note">Если включить ранний доступ, объект первые 3 дня видят только клиенты с DomCore Priority. После этого он автоматически появится для всех пользователей.</p>
+          {% if edit_property and edit_property.images %}
+          <div class="admin-uploaded-images">
+            {% for image in edit_property.images %}
+            <figure>
+              <img src="{{ url_for('static', filename=image.image_path) }}" alt="Фото {{ loop.index }} объекта {{ edit_property.title }}">
+              <figcaption>Фото {{ loop.index }}</figcaption>
+              <button type="submit" form="delete-image-{{ image.id }}">Удалить</button>
+            </figure>
+            {% endfor %}
+          </div>
+          {% endif %}
+          <button type="submit">{% if edit_property %}Сохранить объект{% else %}Добавить объект{% endif %}</button>
+        </form>
+        {% if edit_property and edit_property.images %}
+          {% for image in edit_property.images %}
+          <form id="delete-image-{{ image.id }}" method="post" action="{{ url_for('admin_delete_property_image', image_id=image.id) }}" data-confirm-submit="Удалить это изображение?"></form>
+          {% endfor %}
+        {% endif %}
+      </div>
+
+      <div class="admin-panel">
+        <div class="admin-panel-head">
+          <div>
+            <p class="eyebrow">Каталог</p>
+            <h2>Объекты</h2>
+          </div>
+          <span class="admin-counter">{{ property_pagination.total }}</span>
+        </div>
+
+        <form class="admin-catalog-toolbar" method="get" action="{{ url_for('admin_dashboard') }}#admin-catalog">
+          <input type="search" name="property_q" value="{{ property_filters.q }}" placeholder="Поиск по названию или локации">
+          <select name="property_status">
+            <option value="all" {% if property_filters.status == 'all' %}selected{% endif %}>Все статусы</option>
+            <option value="published" {% if property_filters.status == 'published' %}selected{% endif %}>Опубликованные</option>
+            <option value="draft" {% if property_filters.status == 'draft' %}selected{% endif %}>Черновики</option>
+          </select>
+          <button type="submit">Найти</button>
+        </form>
+
+        <div class="admin-list">
+          {% for property in properties %}
+          <article class="admin-list-item">
+            <div>
+              <h3>{{ property.title }}</h3>
+              <p>{{ property.location }} · {{ '{:,.0f}'.format(property.price).replace(',', ' ') }} руб.</p>
+              <span class="application-status {% if not property.is_published %}status-muted{% endif %}">{% if property.is_published %}Опубликовано{% else %}Черновик{% endif %}</span>
+              {% if property.premium_only %}
+              <span class="premium-request-badge">Ранний доступ до {{ property.premium_available_at.strftime('%d.%m.%Y') if property.premium_available_at else '3 дней' }}</span>
+              {% endif %}
+            </div>
+            <div class="admin-actions">
+              <a href="{{ url_for('property_detail', property_id=property.id) }}">Открыть</a>
+              <a href="{{ url_for('admin_edit_property', property_id=property.id) }}">Редактировать</a>
+              <form method="post" action="{{ url_for('admin_toggle_property_publish', property_id=property.id) }}">
+                <button type="submit">{% if property.is_published %}Скрыть{% else %}Опубликовать{% endif %}</button>
+              </form>
+              <form method="post" action="{{ url_for('admin_delete_property', property_id=property.id) }}" data-confirm-submit="Удалить объект «{{ property.title }}»? Заявки и избранное по нему тоже будут удалены.">
+                <button type="submit" class="admin-danger-button">Удалить</button>
+              </form>
+            </div>
+          </article>
+          {% else %}
+          <div class="account-empty-state">
+            <h3>Объекты не найдены</h3>
+            <p>Попробуйте изменить поисковый запрос или фильтр публикации.</p>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% if property_pagination.pages > 1 %}
+        <div class="pagination admin-pagination">
+          {% for page_num in property_pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+            {% if page_num %}
+              <a class="page-link {% if page_num == property_pagination.page %}active{% endif %}" href="{{ url_for('admin_dashboard', property_page=page_num, property_q=property_filters.q, property_status=property_filters.status) }}#admin-catalog">{{ page_num }}</a>
+            {% else %}
+              <span class="ellipsis">...</span>
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="container admin-panel admin-wide-panel" id="admin-users">
+      <div class="admin-panel-head">
+        <div>
+          <p class="eyebrow">Аналитика спроса</p>
+          <h2>Интерес пользователей</h2>
+        </div>
+        <span class="admin-counter">{{ demand_analytics.total_favorites + demand_analytics.total_object_applications }}</span>
+      </div>
+
+      <div class="admin-analytics-grid">
+        <div class="admin-analytics-card">
+          <h3>Самые востребованные объекты</h3>
+          {% if demand_analytics.top_properties %}
+          <div class="admin-demand-list">
+            {% for row in demand_analytics.top_properties %}
+            <article>
+              <strong>{{ row.property.title }}</strong>
+              <span>{{ row.property.location }}</span>
+              <p>{{ row.favorites }} в избранном · {{ row.applications }} заявок · индекс {{ row.score }}</p>
+            </article>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="admin-muted-text">Пока нет избранного и заявок по объектам.</p>
+          {% endif %}
+        </div>
+
+        <div class="admin-analytics-card">
+          <h3>Популярные районы</h3>
+          {% if demand_analytics.popular_locations %}
+          <div class="admin-mini-bars">
+            {% for location, count in demand_analytics.popular_locations %}
+            <div>
+              <span>{{ location }}</span>
+              <strong>{{ count }}</strong>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="admin-muted-text">Данных по районам пока недостаточно.</p>
+          {% endif %}
+        </div>
+
+        <div class="admin-analytics-card">
+          <h3>Популярные категории</h3>
+          {% if demand_analytics.popular_categories %}
+          <div class="admin-mini-bars">
+            {% for category, count in demand_analytics.popular_categories %}
+            <div>
+              <span>{{ category }}</span>
+              <strong>{{ count }}</strong>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="admin-muted-text">Категории появятся после заявок.</p>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="container admin-panel admin-wide-panel">
+      <div class="admin-panel-head">
+        <div>
+          <p class="eyebrow">Безопасность пользователей</p>
+          <h2>Учетные записи</h2>
+        </div>
+        <span class="admin-counter">{{ users|length }}</span>
+      </div>
+
+      <form class="admin-user-search" method="get" action="{{ url_for('admin_dashboard') }}#admin-users">
+        <label>
+          <span>Поиск по ID</span>
+          <input type="number" min="1" name="user_id" value="{{ user_filter_id }}" placeholder="Например, 11">
+        </label>
+        <button type="submit">Найти пользователя</button>
+        {% if user_filter_id %}
+        <a href="{{ url_for('admin_dashboard') }}#admin-users">Сбросить</a>
+        {% endif %}
+      </form>
+
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Учетная запись</th>
+              <th>Данные</th>
+              <th>Роль</th>
+              <th>Статус</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+            <tr>
+              <td>
+                <strong>{% if user.role == 'admin' %}Администратор ID{{ user.id }}{% else %}user_{{ user.id }}{% endif %}</strong>
+                <span>ID {{ user.id }}</span>
+              </td>
+              <td>
+                {% if user.role == 'admin' %}
+                <span>{{ user.email or user.identifier or 'Email не указан' }}</span>
+                <span>Служебная учетная запись</span>
+                {% else %}
+                <span>Контакты скрыты</span>
+                <span>Персональные данные защищены</span>
+                {% endif %}
+              </td>
+              <td><span class="application-status {% if user.role == 'admin' %}status-admin{% endif %}">{{ 'Администратор' if user.role == 'admin' else 'Пользователь' }}</span></td>
+              <td><span class="application-status {% if user.is_blocked %}status-danger{% endif %}">{{ 'Заблокирован' if user.is_blocked else 'Активен' }}</span></td>
+              <td>
+                <div class="admin-inline-actions">
+                  <form method="post" action="{{ url_for('admin_update_user_role', user_id=user.id) }}">
+                    <select name="role" {% if user.role == 'admin' %}disabled{% endif %}>
+                      <option value="user" {% if user.role == 'user' %}selected{% endif %}>Пользователь</option>
+                      <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Администратор</option>
+                    </select>
+                    <button type="submit" {% if user.role == 'admin' %}disabled{% endif %}>Роль</button>
+                  </form>
+                  {% if user.role == 'admin' %}
+                  <span class="admin-protected-note">Администратор защищен</span>
+                  {% else %}
+                  <form method="post" action="{{ url_for('admin_toggle_user_block', user_id=user.id) }}">
+                    <button type="submit" class="{% if not user.is_blocked %}admin-danger-button{% endif %}">{% if user.is_blocked %}Разблокировать{% else %}Заблокировать{% endif %}</button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5">
+                <div class="account-empty-state">
+                  <h3>Пользователь не найден</h3>
+                  <p>Проверьте ID и попробуйте выполнить поиск ещё раз.</p>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="container admin-panel admin-wide-panel" id="admin-applications">
+      <div class="admin-panel-head">
+        <div>
+          <p class="eyebrow">Обращения</p>
+          <h2>Заявки клиентов</h2>
+        </div>
+      </div>
+
+      <form class="admin-user-search admin-application-search" method="get" action="{{ url_for('admin_dashboard') }}" data-admin-application-search="true">
+        <label>
+          <span>Поиск по номеру заявки</span>
+          <input type="text" name="application_number" value="{{ application_filter_number }}" placeholder="Например, #A12, #S7 или #V3">
+        </label>
+        <button type="submit">Найти заявку</button>
+        {% if application_filter_number %}
+        <a href="{{ url_for('admin_dashboard') }}#admin-applications">Сбросить</a>
+        {% endif %}
+      </form>
+
+      <div class="applications-list">
+        {% for appointment in viewing_appointments %}
+          <article class="application-card {% if is_premium_account(appointment.user) %}premium-application-card{% endif %}">
+            <div>
+            <div class="application-card-topline">
+              <span class="admin-application-number">Бронь номер #V{{ appointment.id }}</span>
+              <span class="application-type">Бронирование просмотра</span>
+              {% if is_premium_account(appointment.user) %}
+              <span class="premium-corner-badge" title="Премиум клиент">♛</span>
+              {% endif %}
+            </div>
+            <h3>{{ appointment.property.title }}</h3>
+            <p>{{ appointment.property.location }}</p>
+            <p>Клиент: {{ appointment.user.display_name or appointment.user.username or appointment.user.identifier or ('ID ' ~ appointment.user.id) }}</p>
+            <p>Время просмотра: {{ appointment.appointment_at.strftime('%d.%m.%Y %H:%M') }}</p>
+            {% if appointment.admin_comment %}
+            <p class="application-admin-comment">Комментарий менеджера: {{ appointment.admin_comment }}</p>
+            {% endif %}
+          </div>
+          <form class="admin-status-form" method="post" action="{{ url_for('admin_update_viewing_appointment_status', appointment_id=appointment.id) }}">
+            <select name="status">
+              {% for status in application_statuses %}
+              <option value="{{ status }}" {% if appointment.status == status %}selected{% endif %}>{{ status }}</option>
+              {% endfor %}
+            </select>
+            <textarea name="admin_comment" rows="3" placeholder="Комментарий менеджера">{{ appointment.admin_comment or '' }}</textarea>
+            <button type="submit">Сохранить</button>
+          </form>
+        </article>
+        {% endfor %}
+
+        {% for request_item in selection_requests %}
+        <article class="application-card {% if is_premium_account(request_item.user) %}premium-application-card{% endif %}">
+          <div>
+            <div class="application-card-topline">
+              <span class="admin-application-number">Заявка номер #S{{ request_item.id }}</span>
+              <span class="application-type">Заявка на подбор</span>
+              {% if is_premium_account(request_item.user) %}
+              <span class="premium-corner-badge" title="Премиум клиент">♛</span>
+              {% endif %}
+            </div>
+            <h3>{{ request_item.name }}</h3>
+            <p>{{ request_item.phone }}</p>
+            <p>Обновлена: {{ request_item.updated_at.strftime('%d.%m.%Y %H:%M') if request_item.updated_at else request_item.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+            {% if request_item.admin_comment %}
+            <p class="application-admin-comment">Комментарий менеджера: {{ request_item.admin_comment }}</p>
+            {% endif %}
+          </div>
+          <form class="admin-status-form" method="post" action="{{ url_for('admin_update_selection_status', request_id=request_item.id) }}">
+            <select name="status">
+              {% for status in application_statuses %}
+              <option value="{{ status }}" {% if request_item.status == status %}selected{% endif %}>{{ status }}</option>
+              {% endfor %}
+            </select>
+            <textarea name="admin_comment" rows="3" placeholder="Комментарий менеджера">{{ request_item.admin_comment or '' }}</textarea>
+            <button type="submit">Сохранить</button>
+          </form>
+        </article>
+        {% endfor %}
+
+        {% for application in applications %}
+        <article class="application-card {% if is_premium_account(application.user) %}premium-application-card{% endif %}">
+          <div>
+            <div class="application-card-topline">
+              <span class="admin-application-number">Заявка номер #A{{ application.id }}</span>
+              <span class="application-type">{{ application.message }}</span>
+              {% if is_premium_account(application.user) %}
+              <span class="premium-corner-badge" title="Премиум клиент">♛</span>
+              {% endif %}
+            </div>
+            <h3>{{ application.property.title }}</h3>
+            <p>{{ application.property.location }}</p>
+            <p>Клиент: {{ application.user.display_name or application.user.username or application.user.identifier or ('ID ' ~ application.user.id) }}</p>
+            <p>Обновлена: {{ application.updated_at.strftime('%d.%m.%Y %H:%M') if application.updated_at else application.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+            {% if application.offer_price %}
+            <p class="application-offer">Предложенная цена: {{ application.offer_price }}</p>
+            {% endif %}
+            {% if application.admin_comment %}
+            <p class="application-admin-comment">Комментарий менеджера: {{ application.admin_comment }}</p>
+            {% endif %}
+          </div>
+          <form class="admin-status-form" method="post" action="{{ url_for('admin_update_application_status', application_id=application.id) }}">
+            <select name="status">
+              {% for status in application_statuses %}
+              <option value="{{ status }}" {% if application.status == status %}selected{% endif %}>{{ status }}</option>
+              {% endfor %}
+            </select>
+            <textarea name="admin_comment" rows="3" placeholder="Комментарий менеджера">{{ application.admin_comment or '' }}</textarea>
+            <button type="submit">Сохранить</button>
+          </form>
+        </article>
+        {% endfor %}
+
+        {% if not applications and not selection_requests and not viewing_appointments %}
+        <div class="account-empty-state">
+          <h3>{% if application_filter_number %}Заявка не найдена{% else %}Заявок пока нет{% endif %}</h3>
+          <p>{% if application_filter_number %}Проверьте номер заявки и попробуйте выполнить поиск ещё раз.{% else %}Когда пользователи начнут оставлять заявки, они появятся в этом разделе.{% endif %}</p>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='script.js') }}?v=4.11"></script>
+</body>
+</html>

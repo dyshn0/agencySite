@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ service.title }} | DomCore</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=4.5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='nav_styles.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="brand" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="DomCore Logo"></a>
+      <nav class="nav">
+        <a href="{{ url_for('index') }}">Главная</a>
+        <a href="{{ url_for('index') }}#catalog">Каталог</a>
+        <a href="{{ url_for('index') }}#about">Услуги</a>
+        <a href="{{ url_for('index') }}#contact">Контакты</a>
+        {% if current_user %}
+        <span class="nav-user">{{ current_user_name }}{% if is_premium_account(current_user) %}<span class="premium-nav-badge" title="DomCore Priority" aria-label="Премиум аккаунт">Priority</span>{% endif %}</span>
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="nav-auth-link nav-auth-link-accent">Панель управления</a>
+        {% else %}
+        <a href="{{ url_for('account') }}" class="nav-auth-link nav-auth-link-accent">Кабинет</a>
+        {% endif %}
+        <form class="nav-logout-form" method="post" action="{{ url_for('logout') }}">
+          <button type="submit" class="nav-auth-button">Выйти</button>
+        </form>
+        {% else %}
+        <a href="javascript:void(0)" onclick="openAuth()" class="nav-auth-link">Войти</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="service-page">
+    <section class="service-hero">
+      <div class="container service-hero-grid">
+        <div>
+          <a class="back-link" href="{{ url_for('index') }}#about">Назад к услугам</a>
+          <p class="eyebrow">{{ service.eyebrow }}</p>
+          <h1>{{ service.title }}</h1>
+          <p>{{ service.lead }}</p>
+          <div class="service-hero-actions">
+            <a href="javascript:void(0)" onclick="openAuth()" class="cta-button">Оставить заявку</a>
+            <a href="{{ url_for('index') }}#catalog" class="service-ghost-link">Смотреть каталог</a>
+          </div>
+        </div>
+        <aside class="service-hero-card">
+          <span>DomCore</span>
+          <strong>{{ service.accent }}</strong>
+          <p>Мы сохраняем спокойный и понятный процесс: без давления, лишней спешки и непрозрачных условий.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="container service-content-grid">
+      <div class="service-info-card">
+        <p class="eyebrow">Что входит</p>
+        <h2>Состав услуги</h2>
+        <div class="service-feature-list">
+          {% for feature in service.features %}
+          <div class="service-feature-item">
+            <span>{{ loop.index }}</span>
+            <p>{{ feature }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="service-info-card service-steps-card">
+        <p class="eyebrow">Этапы</p>
+        <h2>Как проходит работа</h2>
+        <ol class="service-steps-list">
+          {% for step in service.steps %}
+          <li>{{ step }}</li>
+          {% endfor %}
+        </ol>
+      </div>
+    </section>
+
+    <section class="container service-related-section">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Каталог</p>
+          <h2>Объекты, с которыми мы работаем</h2>
+        </div>
+        <a class="service-catalog-link" href="{{ url_for('index') }}#catalog">Весь каталог</a>
+      </div>
+      <div class="cards related-cards">
+        {% for property in related_properties %}
+        <article class="property-card">
+          <a class="card-overlay-link" href="{{ url_for('property_detail', property_id=property.id) }}" aria-label="Открыть объект {{ property.title }}"></a>
+          <div class="property-image {{ property.image_class }}">
+            {% if property_cover(property) %}
+            <img src="{{ url_for('static', filename=property_cover(property)) }}" alt="{{ property.title }}">
+            {% endif %}
+          </div>
+          <div class="property-body">
+            <div class="property-topline">
+              <span class="property-type">{{ property.category.name }}</span>
+              <span class="property-badge">{{ property.deal_type }}</span>
+            </div>
+            <h3>{{ property.title }}</h3>
+            <p>{{ property.location }}</p>
+            <div class="property-footer">
+              <p class="property-price">{{ '{:,.0f}'.format(property.price).replace(',', ' ') }} руб.</p>
+              <a class="property-link" href="{{ url_for('property_detail', property_id=property.id) }}">Смотреть объект</a>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="contact">
+    <div class="container footer-row">
+      <div>
+        <strong><img class="footer-logo" src="{{ url_for('static', filename='logo.png') }}" alt="DomCore Logo"></strong>
+      </div>
+      <div>
+        <p>Телефон: +7 (000) 000-00-00</p>
+        <p>Email: info@domcore.local</p>
+      </div>
+    </div>
+  </footer>
+
+  {% include '_auth_modal.html' %}
+  <script src="{{ url_for('static', filename='script.js') }}?v=4.11"></script>
+</body>
+</html>

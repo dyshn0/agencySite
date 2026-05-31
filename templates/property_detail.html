@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ property.title }} | DomCore</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=4.5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='nav_styles.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="brand" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="DomCore Logo"></a>
+      <nav class="nav">
+        <a href="{{ url_for('index') }}">Главная</a>
+        <a href="{{ url_for('index') }}#catalog">Каталог</a>
+        <a href="{{ url_for('index') }}#about">Услуги</a>
+        <a href="{{ url_for('index') }}#contact">Контакты</a>
+        {% if current_user %}
+        <span class="nav-user">{{ current_user_name }}{% if is_premium_account(current_user) %}<span class="premium-nav-badge" title="DomCore Priority" aria-label="Премиум аккаунт">Priority</span>{% endif %}</span>
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="nav-auth-link nav-auth-link-accent">Панель управления</a>
+        {% else %}
+        <a href="{{ url_for('account') }}" class="nav-auth-link nav-auth-link-accent">Кабинет</a>
+        {% endif %}
+        <form class="nav-logout-form" method="post" action="{{ url_for('logout') }}">
+          <button type="submit" class="nav-auth-button">Выйти</button>
+        </form>
+        {% else %}
+        <a href="javascript:void(0)" onclick="openAuth()" class="nav-auth-link">Войти</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="property-page">
+    <div class="container page-messages">
+      {% include '_flash_messages.html' %}
+    </div>
+
+    <section class="property-hero-section">
+      <div class="container">
+        <a class="back-link" href="{{ url_for('index') }}#catalog">Назад к каталогу</a>
+
+        <div class="property-detail-layout">
+          <div class="property-detail-main">
+            <div class="property-detail-head">
+              <h1>{{ property.title }}</h1>
+              <p class="property-address">{{ property.location }}</p>
+              {% set match = property_match(property) %}
+              {% set match_reasons = property_match_reasons(property) %}
+              {% if match is not none %}
+              <div class="detail-match-card">
+                <span>Персональное совпадение</span>
+                <strong>{{ match }}%</strong>
+                <p>Рассчитано по вашей анкете умного подбора.</p>
+                {% if match_reasons %}
+                <ul>
+                  {% for reason in match_reasons %}
+                  <li>{{ reason }}</li>
+                  {% endfor %}
+                </ul>
+                {% endif %}
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="detail-actions">
+              <span class="detail-chip">{{ property.category.name }}</span>
+              <span class="detail-chip">{{ property.rooms or '-' }} комн.</span>
+              <span class="detail-chip">{{ property.area }} м2</span>
+              {% if property.premium_only %}
+              <span class="detail-chip premium-detail-chip">{% if is_property_in_early_access(property) %}Ранний доступ{% else %}Недавно в премиуме{% endif %}</span>
+              {% endif %}
+              <span class="detail-chip">Документы проверены</span>
+            </div>
+
+            <div class="detail-gallery-card">
+              <div class="detail-main-image {{ property.image_class }}">
+                {% if property.images %}
+                <img src="{{ url_for('static', filename=property.images[0].image_path) }}" alt="{{ property.title }}">
+                {% endif %}
+                <span class="gallery-counter">{{ property.images|length if property.images else 1 }} фото</span>
+              </div>
+              <div class="detail-thumbs">
+                {% if property.images %}
+                  {% for image in property.images %}
+                  <div class="detail-thumb {{ property.image_class }}">
+                    <img src="{{ url_for('static', filename=image.image_path) }}" alt="Фото {{ loop.index }} объекта {{ property.title }}">
+                  </div>
+                  {% endfor %}
+                {% else %}
+                  {% for thumb_index in range(1, 7) %}
+                  <div class="detail-thumb {{ property.image_class }} thumb-{{ thumb_index }}"></div>
+                  {% endfor %}
+                {% endif %}
+              </div>
+            </div>
+
+            <section class="detail-section">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Характеристики</p>
+                  <h2>Основные параметры объекта</h2>
+                </div>
+              </div>
+              <div class="detail-specs-grid">
+                <div class="spec-card">
+                  <span>Тип объекта</span>
+                  <strong>{{ property.category.name }}</strong>
+                </div>
+                <div class="spec-card">
+                  <span>Площадь</span>
+                  <strong>{{ property.area }} м2</strong>
+                </div>
+                <div class="spec-card">
+                  <span>Комнат</span>
+                  <strong>{{ property.rooms or '-' }}</strong>
+                </div>
+                <div class="spec-card">
+                  <span>Этаж</span>
+                  <strong>{% if property.floor and property.total_floors %}{{ property.floor }} из {{ property.total_floors }}{% elif property.floor %}{{ property.floor }}{% else %}-{% endif %}</strong>
+                </div>
+                <div class="spec-card">
+                  <span>Год постройки</span>
+                  <strong>{{ property.building_year or '-' }}</strong>
+                </div>
+                <div class="spec-card">
+                  <span>Тип дома</span>
+                  <strong>{{ property.building_type or '-' }}</strong>
+                </div>
+                <div class="spec-card">
+                  <span>Ремонт</span>
+                  <strong>{{ property.renovation or '-' }}</strong>
+                </div>
+                <div class="spec-card">
+                  <span>Балкон / терраса</span>
+                  <strong>{{ property.balcony or '-' }}</strong>
+                </div>
+                <div class="spec-card">
+                  <span>Формат сделки</span>
+                  <strong>{{ property.deal_type }}</strong>
+                </div>
+                <div class="spec-card">
+                  <span>Локация</span>
+                  <strong>{{ property.location }}</strong>
+                </div>
+                <div class="spec-card">
+                  <span>Статус</span>
+                  <strong>{% if is_property_in_early_access(property) %}Ранний доступ для премиум-клиентов{% elif property.is_published %}Опубликовано{% else %}Черновик{% endif %}</strong>
+                </div>
+              </div>
+            </section>
+
+            <section class="detail-section detail-description-card">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Описание</p>
+                  <h2>Что важно знать об объекте</h2>
+                </div>
+              </div>
+              <p class="detail-description-text">{{ property.description }}</p>
+            </section>
+
+            {% if similar_properties %}
+            <section class="detail-section">
+              <div class="section-head">
+                <div>
+                  <p class="eyebrow">Похожие предложения</p>
+                  <h2>Еще объекты этой категории</h2>
+                </div>
+              </div>
+              <div class="cards related-cards">
+                {% for related in similar_properties %}
+                <article class="property-card">
+                  <a class="card-overlay-link" href="{{ url_for('property_detail', property_id=related.id) }}" aria-label="Открыть объект {{ related.title }}"></a>
+                  <div class="property-image {{ related.image_class }}">
+                    {% if property_cover(related) %}
+                    <img src="{{ url_for('static', filename=property_cover(related)) }}" alt="{{ related.title }}">
+                    {% endif %}
+                  </div>
+                  <div class="property-body">
+                    <div class="property-topline">
+                      <span class="property-type">{{ related.category.name }}</span>
+                      <span class="property-badge">{{ related.deal_type }}</span>
+                    </div>
+                    <h3>{{ related.title }}</h3>
+                    <p>{{ related.location }}</p>
+                    <div class="property-meta">
+                      <span>{{ related.area }} м2</span>
+                      <span>{{ related.rooms or '-' }} комн.</span>
+                    </div>
+                    <div class="property-footer">
+                      <p class="property-price">{{ '{:,.0f}'.format(related.price).replace(',', ' ') }} руб.</p>
+                      <a class="property-link" href="{{ url_for('property_detail', property_id=related.id) }}">Смотреть объект</a>
+                    </div>
+                  </div>
+                </article>
+                {% endfor %}
+              </div>
+            </section>
+            {% endif %}
+          </div>
+
+          <aside class="property-sidebar">
+            <div class="price-card">
+              <div class="price-topline">
+                <strong>{{ '{:,.0f}'.format(property.price).replace(',', ' ') }} ₽</strong>
+                <span class="price-status">Актуально</span>
+              </div>
+              {% if current_user %}
+              <form class="favorite-form detail-favorite-form" method="post" action="{{ url_for('toggle_favorite', property_id=property.id) }}">
+                <button type="submit" class="favorite-button {% if property.id in favorite_property_ids %}active{% endif %}">
+                  {% if property.id in favorite_property_ids %}В избранном{% else %}Добавить в избранное{% endif %}
+                </button>
+              </form>
+              {% endif %}
+
+              <form class="offer-box" method="post" action="{{ url_for('create_application', property_id=property.id) }}">
+                <input type="hidden" name="application_type" value="offer">
+                <label for="offer-price">Предложите свою цену</label>
+                <div class="offer-input-row">
+                  <input id="offer-price" name="offer_price" type="text" inputmode="numeric" placeholder="Например, {{ '{:,.0f}'.format(property.price * 0.97).replace(',', ' ') }} ₽">
+                  {% if current_user %}
+                  <button type="submit">Отправить</button>
+                  {% else %}
+                  <button type="button" onclick="openAuth()">Войти</button>
+                  {% endif %}
+                </div>
+              </form>
+
+              {% if current_user and is_premium_account(current_user) %}
+              <form class="viewing-booking-form" method="post" action="{{ url_for('create_viewing_appointment', property_id=property.id) }}">
+                <strong>Забронировать просмотр</strong>
+                <p>Выберите удобные дату и время, как при бронировании визита. Менеджер подтвердит запись.</p>
+                <div class="booking-row">
+                  <label>
+                    <span>Дата</span>
+                    <input type="date" name="appointment_date" required>
+                  </label>
+                  <label>
+                    <span>Время</span>
+                    <input type="time" name="appointment_time" min="09:00" max="20:00" required>
+                  </label>
+                </div>
+                <button type="submit">Забронировать</button>
+              </form>
+              {% elif current_user %}
+              <div class="viewing-booking-locked">
+                <strong>Бронирование просмотра</strong>
+                <p>Выбор времени просмотра доступен клиентам с DomCore Priority.</p>
+                <a href="{{ url_for('account', tab='premium') }}">Открыть премиум</a>
+              </div>
+              {% endif %}
+
+              <div class="mortgage-box">
+                <strong>Подобрать ипотеку</strong>
+                <p>Получите примерный расчет и консультацию по условиям сделки.</p>
+              </div>
+
+              <section class="mortgage-calc">
+                <h3>Ипотечный калькулятор</h3>
+                <div class="calc-row">
+                    <div class="calc-input-group">
+                        <label>Стоимость</label>
+                        <input type="text" id="calc-price" value="{{ '{:,.0f}'.format(property.price).replace(',', ' ') }}">
+                    </div>
+                    <div class="calc-input-group">
+                        <label>Программа</label>
+                        <select id="calc-rate" onchange="calculateMortgage()">
+                            <option value="18">Базовая (18%)</option>
+                            <option value="6">Семейная (6%)</option>
+                            <option value="5">ИТ-ипотека (5%)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="calc-input-group">
+                    <label>Первый взнос</label>
+                    <input type="text" id="calc-down-payment" value="{{ '{:,.0f}'.format(property.price * 0.5).replace(',', ' ') }}" oninput="calculateMortgage()">
+                </div>
+                <div class="calc-input-group">
+                    <label>Срок (лет)</label>
+                    <input type="number" id="calc-years" value="30" oninput="calculateMortgage()">
+                </div>
+                <div class="calc-result">Платеж: <span id="monthly-payment">0</span> ₽/мес</div>
+              </section>
+
+              <dl class="price-details">
+                <div>
+                  <dt>Цена за м2</dt>
+                  <dd>{{ '{:,.0f}'.format(price_per_meter).replace(',', ' ') }} ₽</dd>
+                </div>
+                <div>
+                  <dt>Условия сделки</dt>
+                  <dd>{{ property.deal_type }}</dd>
+                </div>
+                <div>
+                  <dt>Локация</dt>
+                  <dd>{{ property.location }}</dd>
+                </div>
+              </dl>
+
+              {% if current_user %}
+              <button type="button" class="primary-action" onclick="showPropertyPhone()">Показать телефон</button>
+              <div id="property-phone-panel" class="property-phone-panel" hidden>
+                <span>Телефон менеджера</span>
+                <strong>+7 (000) 000-00-00</strong>
+                <p>Можно позвонить напрямую или оставить заявку, чтобы менеджер сам связался с вами.</p>
+                <button type="button" class="phone-request-action" onclick="openPropertyRequestModal()">Оставить заявку</button>
+              </div>
+              <form class="property-action-form" method="post" action="{{ url_for('create_application', property_id=property.id) }}">
+                <input type="hidden" name="application_type" value="message">
+                <button type="submit" class="secondary-action">Отправить заявку</button>
+              </form>
+              {% else %}
+              <button type="button" class="primary-action" onclick="openAuth()">Показать телефон</button>
+              <button type="button" class="secondary-action" onclick="openAuth()">Отправить заявку</button>
+              {% endif %}
+              <p class="agent-note">Менеджер DomCore ответит и поможет согласовать просмотр объекта.</p>
+            </div>
+
+            <div class="agency-card">
+              <div class="agency-logo-wrap">
+                <img class="agency-logo" src="{{ url_for('static', filename='logo.png') }}" alt="DomCore Logo">
+              </div>
+              <p class="agency-eyebrow">Агентство недвижимости</p>
+              <h3>DomCore</h3>
+              <p>Проверяем документы, подбираем объекты и сопровождаем сделку до результата.</p>
+              <div class="agency-stats">
+                <div>
+                  <span>На рынке</span>
+                  <strong>12 лет</strong>
+                </div>
+                <div>
+                  <span>Объектов</span>
+                  <strong>11</strong>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="contact">
+    <div class="container footer-row">
+      <div>
+        <strong><img class="footer-logo" src="{{ url_for('static', filename='logo.png') }}" alt="DomCore Logo"></strong>
+      </div>
+      <div>
+        <p>Телефон: +7 (000) 000-00-00</p>
+        <p>Email: info@domcore.local</p>
+      </div>
+    </div>
+  </footer>
+
+  {% include '_auth_modal.html' %}
+  {% if current_user %}
+  <div id="property-request-modal" class="modal" style="display: none;">
+    <div class="modal-content request-modal-content">
+      <span class="close-property-request-modal">&times;</span>
+      <div class="request-modal-inner">
+        <p class="eyebrow">Заявка по объекту</p>
+        <h3>Оставьте номер телефона</h3>
+        <p>Менеджер DomCore свяжется с вами по объекту «{{ property.title }}» и поможет согласовать просмотр.</p>
+        <form class="request-form" method="post" action="{{ url_for('create_application', property_id=property.id) }}">
+          <input type="hidden" name="application_type" value="phone">
+          <label>
+            <span>Ваше имя</span>
+            <input type="text" name="name" value="{{ current_user.display_name or '' }}" placeholder="Например, Виктор" maxlength="32" autocomplete="name" required>
+            <small class="field-hint">До 32 символов</small>
+          </label>
+          <label>
+            <span>Телефон</span>
+            <input type="text" name="phone" value="{{ current_user.phone or '' }}" placeholder="+7 (000) 000-00-00" inputmode="tel" autocomplete="tel" data-russian-phone required>
+          </label>
+          <button type="submit">Оставить заявку</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  <script src="{{ url_for('static', filename='script.js') }}?v=4.11"></script>
+</body>
+</html>

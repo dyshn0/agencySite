@@ -1,0 +1,59 @@
+<div class="cards">
+  {% for property in properties %}
+  <article class="property-card">
+    <a class="card-overlay-link" href="{{ url_for('property_detail', property_id=property.id) }}" aria-label="Открыть объект {{ property.title }}"></a>
+    {% if current_user %}
+    <form class="favorite-heart-form" method="post" action="{{ url_for('toggle_favorite', property_id=property.id) }}">
+      <button type="submit" class="favorite-heart-button {% if property.id in favorite_property_ids %}active{% endif %}" aria-label="{% if property.id in favorite_property_ids %}Убрать из избранного{% else %}Добавить в избранное{% endif %}">
+        <span aria-hidden="true">♥</span>
+      </button>
+    </form>
+    {% endif %}
+    <div class="property-image {{ property.image_class }}">
+      {% if property_cover(property) %}
+      <img src="{{ url_for('static', filename=property_cover(property)) }}" alt="{{ property.title }}">
+      {% endif %}
+    </div>
+    <div class="property-body">
+      <div class="property-topline">
+        <span class="property-type">{{ property.category.name }}</span>
+        <span class="property-badge">{{ property.deal_type }}</span>
+      </div>
+      {% if is_property_in_early_access(property) %}
+      <div class="premium-property-badge">Ранний доступ</div>
+      {% elif property.premium_only %}
+      <div class="premium-property-badge">Недавно в премиуме</div>
+      {% endif %}
+      <h3>{{ property.title }}</h3>
+      <p>{{ property.location }}</p>
+      <div class="property-meta">
+        <span>{{ property.area }} м2</span>
+        <span>{{ property.rooms or '-' }} комн.</span>
+      </div>
+      <p class="property-description">{{ property.description }}</p>
+      <div class="property-footer">
+        <p class="property-price">{{ '{:,.0f}'.format(property.price).replace(',', ' ') }} руб.</p>
+        <a class="property-link" href="{{ url_for('property_detail', property_id=property.id) }}">Смотреть объект</a>
+      </div>
+    </div>
+  </article>
+  {% else %}
+  <div class="empty-state">
+    <h3>Объекты не найдены</h3>
+    <p>Попробуйте изменить параметры фильтрации и повторить поиск.</p>
+  </div>
+  {% endfor %}
+</div>
+
+{% if pagination.pages > 1 %}
+<div class="pagination">
+  {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+    {% if page_num %}
+      <a href="{{ url_for('index', page=page_num, deal_type=selected_deal_type, category=selected_category, rooms=selected_rooms, location=selected_location, price_from=selected_price_from, price=selected_price) }}#catalog"
+         class="page-link {% if page_num == pagination.page %}active{% endif %}">{{ page_num }}</a>
+    {% else %}
+      <span class="ellipsis">...</span>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}

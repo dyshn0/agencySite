@@ -1,0 +1,69 @@
+.nav {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.nav a {
+  padding: 10px 20px;
+  border-radius: 12px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 500;
+  transition: all 0.3s;
+}
+.nav a:hover {
+  background: var(--surface);
+  color: var(--accent);
+}
+.nav-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(26, 58, 95, 0.08);
+  color: var(--accent);
+  font-weight: 700;
+}
+.premium-nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #fff3d8;
+  border: 1px solid #e5bc67;
+  color: #8a5a00;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.nav-auth-link {
+  border: 1px solid rgba(26, 58, 95, 0.12);
+  background: white;
+}
+.nav-auth-link-accent,
+.nav-auth-button {
+  background: var(--accent);
+  color: white !important;
+}
+.nav-auth-link-accent:hover,
+.nav-auth-button:hover {
+  background: var(--accent-dark);
+  color: white !important;
+}
+.nav-logout-form { margin: 0; }
+.nav-auth-button {
+  min-height: 42px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}

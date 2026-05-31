@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DomCore | Агентство недвижимости</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=4.5">
+  <link rel="stylesheet" href="{{ url_for('static', filename='nav_styles.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="brand" href="#top"><img src="{{ url_for('static', filename='logo.png') }}" alt="DomCore Logo"></a>
+      <nav class="nav">
+        <a href="#catalog">Каталог</a>
+        <a href="#about">Услуги</a>
+        <a href="#contact">Контакты</a>
+        {% if current_user %}
+        <span class="nav-user">{{ current_user_name }}{% if is_premium_account(current_user) %}<span class="premium-nav-badge" title="DomCore Priority" aria-label="Премиум аккаунт">Priority</span>{% endif %}</span>
+        {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="nav-auth-link nav-auth-link-accent">Панель управления</a>
+        {% else %}
+        <a href="{{ url_for('account') }}" class="nav-auth-link nav-auth-link-accent">Кабинет</a>
+        {% endif %}
+        <form class="nav-logout-form" method="post" action="{{ url_for('logout') }}">
+          <button type="submit" class="nav-auth-button">Выйти</button>
+        </form>
+        {% else %}
+        <a href="javascript:void(0)" onclick="openAuth()" class="nav-auth-link">Войти</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="container page-messages">
+      {% include '_flash_messages.html' %}
+    </div>
+
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <p class="eyebrow">Агентство недвижимости</p>
+          <h1>Подберите квартиру, дом или студию в одном каталоге</h1>
+        </div>
+
+        <aside class="hero-card">
+          <p class="hero-card-label">Консультация</p>
+          <strong>Бесплатный подбор</strong>
+          <p>Не нашли подходящий вариант? Оставьте заявку, и наш специалист свяжется с вами для подбора недвижимости.</p>
+          {% if current_user %}
+          <a href="javascript:void(0)" onclick="openRequestModal()" class="cta-button">Оставить заявку</a>
+          {% else %}
+          <a href="javascript:void(0)" onclick="openAuth()" class="cta-button">Оставить заявку</a>
+          {% endif %}
+        </aside>
+      </div>
+    </section>
+
+    <section class="catalog-section" id="catalog">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Каталог объявлений</p>
+            <h2>Подборка объектов</h2>
+          </div>
+        </div>
+
+        <form class="search-panel" method="get" action="{{ url_for('index') }}#catalog" autocomplete="off" data-live-catalog-form>
+          <div class="deal-type-tabs" aria-label="Тип сделки">
+            <a href="{{ url_for('index', deal_type='all', category=selected_category, rooms=selected_rooms, location=selected_location, price_from=selected_price_from, price=selected_price) }}#catalog" class="deal-tab {% if selected_deal_type == 'all' %}active{% endif %}" data-deal-type-option="all">Все</a>
+            <a href="{{ url_for('index', deal_type='Продажа', category=selected_category, rooms=selected_rooms, location=selected_location, price_from=selected_price_from, price=selected_price) }}#catalog" class="deal-tab {% if selected_deal_type == 'Продажа' %}active{% endif %}" data-deal-type-option="Продажа">Купить</a>
+            <a href="{{ url_for('index', deal_type='Аренда', category=selected_category, rooms=selected_rooms, location=selected_location, price_from=selected_price_from, price=selected_price) }}#catalog" class="deal-tab {% if selected_deal_type == 'Аренда' %}active{% endif %}" data-deal-type-option="Аренда">Снять</a>
+          </div>
+
+          <input type="hidden" name="deal_type" value="{{ selected_deal_type }}" data-deal-type-input>
+
+          <div class="search-panel-grid">
+            <label>
+              <span class="filter-label">Тип объекта</span>
+              <select name="category" class="styled-select" autocomplete="off">
+                <option value="all" {% if selected_category == 'all' %}selected{% endif %}>Все объекты</option>
+                {% for category in categories %}
+                <option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+
+            <label>
+              <span class="filter-label">Комнат</span>
+              <select name="rooms" class="styled-select" autocomplete="off">
+                <option value="all" {% if selected_rooms == 'all' %}selected{% endif %}>Любое количество</option>
+                <option value="1" {% if selected_rooms == '1' %}selected{% endif %}>1 комната</option>
+                <option value="2" {% if selected_rooms == '2' %}selected{% endif %}>2 комнаты</option>
+                <option value="3" {% if selected_rooms == '3' %}selected{% endif %}>3 комнаты</option>
+                <option value="4" {% if selected_rooms == '4' %}selected{% endif %}>4 комнаты+</option>
+              </select>
+            </label>
+
+            <label>
+              <span class="filter-label">Цена от</span>
+              <div class="input-wrapper">
+                <input type="text" name="price_from" inputmode="numeric" data-price-input placeholder="От" value="{{ selected_price_from or '' }}" autocomplete="off">
+                <span class="currency">₽</span>
+              </div>
+            </label>
+
+            <label>
+              <span class="filter-label">Цена до</span>
+              <div class="input-wrapper">
+                <input type="text" name="price" inputmode="numeric" data-price-input placeholder="До" value="{{ selected_price or '' }}" autocomplete="off">
+                <span class="currency">₽</span>
+              </div>
+            </label>
+
+            <label class="filter-location">
+              <span class="filter-label">Локация</span>
+              <div class="input-wrapper text-input-wrapper">
+                <input type="text" name="location" placeholder="Город, район, улица" value="{{ selected_location or '' }}" list="location-suggestions" autocomplete="off">
+              </div>
+              <datalist id="location-suggestions">
+                {% for suggestion in location_suggestions %}
+                <option value="{{ suggestion }}"></option>
+                {% endfor %}
+              </datalist>
+            </label>
+
+            <button type="submit">Применить</button>
+          </div>
+        </form>
+
+        <div id="catalog-results" data-catalog-results>
+          {% include '_catalog_results.html' %}
+        </div>
+      </div>
+    </section>
+
+    <section class="about-section" id="about">
+      <div class="container">
+        <p class="eyebrow">Услуги</p>
+        <h2 style="margin-bottom: 40px;">Услуги нашей компании</h2>
+        <ul class="services-list">
+          <li class="service-item">
+            <div class="service-text">
+              <h3>Продажа недвижимости</h3>
+              <p>Экспертная оценка и полное сопровождение сделки для выгодной продажи.</p>
+            </div>
+            <a href="{{ url_for('service_detail', service_slug='sell') }}" class="service-link">ПОДРОБНЕЕ ↗</a>
+          </li>
+          <li class="service-item">
+            <div class="service-text">
+              <h3>Покупка вторичного жилья</h3>
+              <p>Подбор объектов, проверка документов и сопровождение покупки.</p>
+            </div>
+            <a href="{{ url_for('service_detail', service_slug='buy-secondary') }}" class="service-link">ПОДРОБНЕЕ ↗</a>
+          </li>
+          <li class="service-item">
+            <div class="service-text">
+              <h3>Квартиры в новостройках</h3>
+              <p>Официальные партнерские программы с ведущими застройщиками.</p>
+            </div>
+            <a href="{{ url_for('service_detail', service_slug='new-buildings') }}" class="service-link">ПОДРОБНЕЕ ↗</a>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="contact">
+    <div class="container footer-row">
+      <div>
+        <strong><img class="footer-logo" src="{{ url_for('static', filename='logo.png') }}" alt="DomCore Logo"></strong>
+      </div>
+      <div>
+        <p>Телефон: +7 (000) 000-00-00</p>
+        <p>Email: info@domcore.local</p>
+      </div>
+    </div>
+  </footer>
+
+  {% include '_auth_modal.html' %}
+  {% if current_user %}
+  <div id="request-modal" class="modal" style="display: none;">
+    <div class="modal-content request-modal-content">
+      <span class="close-request-modal">&times;</span>
+      <div class="request-modal-inner">
+        <p class="eyebrow">Заявка на подбор</p>
+        <h3>Оставьте контактные данные</h3>
+        <p>Менеджер DomCore свяжется с вами и поможет подобрать подходящий объект.</p>
+        <form class="request-form" method="post" action="{{ url_for('create_selection_request') }}">
+          <label>
+            <span>Ваше имя</span>
+            <input type="text" name="name" value="{{ current_user.display_name or '' }}" placeholder="Например, Виктор" maxlength="32" autocomplete="name" required>
+            <small class="field-hint">До 32 символов</small>
+          </label>
+          <label>
+            <span>Телефон</span>
+            <input type="text" name="phone" value="{{ current_user.phone or '' }}" placeholder="+7 (000) 000-00-00" inputmode="tel" data-russian-phone required>
+          </label>
+          <button type="submit">Отправить заявку</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  <script src="{{ url_for('static', filename='script.js') }}?v=4.11"></script>
+</body>
+</html>

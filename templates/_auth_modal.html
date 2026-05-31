@@ -1,0 +1,32 @@
+<div id="auth-modal" class="modal" style="display: none;">
+  <div class="modal-content auth-modal-content">
+    <span class="close-modal">&times;</span>
+    <div class="auth-modal-inner">
+      <div class="auth-modal-logo">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="DomCore Logo">
+      </div>
+      <h3 id="auth-modal-title">Вход в аккаунт</h3>
+      <p id="auth-modal-subtitle" class="auth-modal-subtitle">Введите данные для авторизации</p>
+      <div id="auth-status-message" class="auth-status-message"></div>
+      <div class="auth-input-group">
+        <input type="text" id="auth-phone" placeholder="Телефон" inputmode="tel">
+        <input type="email" id="auth-email" placeholder="Email" style="display:none;">
+        <input type="text" id="auth-password-login" placeholder="Email или логин" autocomplete="username">
+        <input type="password" id="auth-password" placeholder="Пароль" autocomplete="current-password">
+        <button class="auth-forgot-link" id="auth-forgot-btn" onclick="showForgotPassword()">Забыли пароль?</button>
+        <input type="password" id="auth-register-confirm" placeholder="Повторите пароль" style="display:none;" autocomplete="new-password">
+        <div class="password-strength" id="auth-password-strength" style="display:none;">
+          <div class="password-strength-track">
+            <span id="auth-password-strength-bar"></span>
+          </div>
+          <strong id="auth-password-strength-label">Введите пароль</strong>
+          <p id="auth-password-strength-hint">Минимум 8 символов, цифра и буквы разного регистра.</p>
+        </div>
+        <input type="text" id="auth-code" placeholder="Введите код" style="display:none;" inputmode="numeric">
+      </div>
+      <button class="btn-primary" id="auth-action-btn" onclick="handleAuthAction()">Войти</button>
+      <button class="auth-code-link" id="auth-toggle-btn" onclick="showPasswordLogin()" style="display:none;">Вернуться к паролю</button>
+      <button class="auth-create-account" id="auth-create-account-btn" onclick="showRegister()">Создать аккаунт</button>
+    </div>
+  </div>
+</div>
