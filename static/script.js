@@ -11,6 +11,11 @@ function formatMoney(value) {
   return digits ? Number(digits).toLocaleString("ru-RU") : "";
 }
 
+function formatAdminPrice(value) {
+  const formatted = formatMoney(value);
+  return formatted ? formatted + " ₽" : "";
+}
+
 function getShortMoney(value, prefix) {
   const digits = getDigits(value);
   if (!digits) return "";
@@ -1178,6 +1183,28 @@ document.addEventListener("DOMContentLoaded", function () {
     input.addEventListener("blur", showAreaLabel);
   });
 
+  document.querySelectorAll("[data-admin-price-input]").forEach(function (input) {
+    const showDisplayPrice = function () {
+      input.dataset.rawValue = getDigits(input.value).slice(0, 15);
+      input.value = formatAdminPrice(input.dataset.rawValue);
+    };
+
+    const showEditablePrice = function () {
+      input.dataset.rawValue = getDigits(input.value).slice(0, 15);
+      input.value = formatMoney(input.dataset.rawValue);
+    };
+
+    const updateEditablePrice = function () {
+      input.dataset.rawValue = getDigits(input.value).slice(0, 15);
+      input.value = formatMoney(input.dataset.rawValue);
+    };
+
+    showDisplayPrice();
+    input.addEventListener("focus", showEditablePrice);
+    input.addEventListener("input", updateEditablePrice);
+    input.addEventListener("blur", showDisplayPrice);
+  });
+
   document.querySelectorAll(".search-panel").forEach(function (form) {
     form.addEventListener("submit", function () {
       form.querySelectorAll("[data-price-input]").forEach(function (input) {
@@ -1192,6 +1219,14 @@ document.addEventListener("DOMContentLoaded", function () {
         input.value = input.dataset.rawValue || getDigits(input.value);
       });
       form.querySelectorAll("[data-area-input]").forEach(function (input) {
+        input.value = input.dataset.rawValue || getDigits(input.value);
+      });
+    });
+  });
+
+  document.querySelectorAll(".admin-form").forEach(function (form) {
+    form.addEventListener("submit", function () {
+      form.querySelectorAll("[data-admin-price-input]").forEach(function (input) {
         input.value = input.dataset.rawValue || getDigits(input.value);
       });
     });
@@ -1213,10 +1248,9 @@ function calculateMortgage() {
 
     const price = Number(getDigits(priceInput.value));
     const downPayment = Number(getDigits(downPaymentInput.value));
-    const years = Math.min(Math.max(parseInt(yearsInput.value) || 0, 1), 50);
+    const yearsValue = getDigits(yearsInput.value);
+    const years = yearsValue ? Math.min(Math.max(parseInt(yearsValue, 10), 1), 50) : 0;
     const rate = parseFloat(rateInput.value) / 100 / 12;
-
-    yearsInput.value = years;
 
     if (!price || !downPayment || !years) {
         monthlyPaymentEl.textContent = "0";
@@ -1259,11 +1293,26 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
-  [calcYearsInput, calcRateInput].forEach(function (input) {
-    if (!input) return;
-    input.addEventListener("input", calculateMortgage);
-    input.addEventListener("change", calculateMortgage);
-  });
+  if (calcYearsInput) {
+    calcYearsInput.addEventListener("input", function () {
+      calcYearsInput.value = getDigits(calcYearsInput.value).slice(0, 2);
+      calculateMortgage();
+    });
+    calcYearsInput.addEventListener("blur", function () {
+      const yearsValue = getDigits(calcYearsInput.value);
+      if (!yearsValue) {
+        calculateMortgage();
+        return;
+      }
+      calcYearsInput.value = String(Math.min(Math.max(parseInt(yearsValue, 10), 1), 50));
+      calculateMortgage();
+    });
+  }
+
+  if (calcRateInput) {
+    calcRateInput.addEventListener("input", calculateMortgage);
+    calcRateInput.addEventListener("change", calculateMortgage);
+  }
 
   if (calcPriceInput) calculateMortgage();
 });

@@ -91,7 +91,7 @@
           <div class="admin-form-row">
             <label>
               <span>Цена</span>
-              <input type="text" name="price" value="{{ edit_property.price if edit_property else '' }}" required>
+              <input type="text" name="price" value="{{ edit_property.price if edit_property else '' }}" inputmode="numeric" data-admin-price-input required>
             </label>
             <label>
               <span>Площадь</span>
@@ -154,7 +154,6 @@
               <span>Ранний доступ для премиум-клиентов</span>
             </label>
           </div>
-          <p class="admin-form-note">Если включить ранний доступ, объект первые 3 дня видят только клиенты с DomCore Priority. После этого он автоматически появится для всех пользователей.</p>
           {% if edit_property and edit_property.images %}
           <div class="admin-uploaded-images">
             {% for image in edit_property.images %}

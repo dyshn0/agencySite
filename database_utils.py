@@ -7,7 +7,7 @@ from extensions import db
 from models import Category, Property, User
 
 
-TEST_DESCRIPTION = "Тестовый текст описания"
+TEST_DESCRIPTION = "Текст для теста описания"
 PREMIUM_EARLY_ACCESS_DAYS = 3
 
 
